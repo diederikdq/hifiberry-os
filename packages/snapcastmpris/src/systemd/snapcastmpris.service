@@ -1,0 +1,13 @@
+[Unit]
+Description=Snapcast MPRIS client (HiFiBerry)
+After=pipewire.service network.target dbus.service
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/start-snapcastmpris
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
