@@ -1,0 +1,20 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    remove|purge)
+        # Remove player registry files
+        rm -f /etc/hifiberry/players.d/snapcastmpris.json || true
+        rm -f /etc/hifiberry/players.d/icons/snapcast.svg || true
+        rm -f /etc/configserver/conf.d/snapcastmpris.json || true
+        rm -f /etc/audiocontrol/players.d/snapcastmpris.json || true
+        ;;
+    abort-upgrade|abort-remove|abort-deconfigure)
+        ;;
+    *)
+        echo "postrm called with unknown argument \`$1\'" >&2
+        exit 1
+        ;;
+esac
+
+exit 0

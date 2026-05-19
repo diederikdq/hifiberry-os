@@ -1,0 +1,104 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    configure)
+        # Create system user/group
+        if ! getent group snapcastmpris > /dev/null; then
+            addgroup --quiet --system snapcastmpris || true
+        fi
+        if ! getent passwd snapcastmpris > /dev/null; then
+            adduser --quiet --system --ingroup snapcastmpris --no-create-home --home /var/lib/snapcastmpris snapcastmpris || true
+            usermod -a -G audio snapcastmpris || true
+        fi
+
+        # Create runtime dir
+        if [ ! -d /var/lib/snapcastmpris ]; then
+            mkdir -p /var/lib/snapcastmpris
+            chown snapcastmpris:snapcastmpris /var/lib/snapcastmpris
+        fi
+
+        # Register in Web UI player registry
+        HBOS_PLAYERS_D="/etc/hifiberry/players.d"
+        mkdir -p "$HBOS_PLAYERS_D/icons"
+
+        cat > "$HBOS_PLAYERS_D/snapcastmpris.json" <<'PLAYEREOF'
+{
+    "name": "Snapcast",
+    "provided_by": "snapcastmpris",
+    "systemd_service": "snapcastmpris",
+    "icon": "snapcast",
+    "allow_change": true,
+    "maintainer_name": "HiFiBerry",
+    "maintainer_url": "https://github.com/hifiberry/snapcastmpris"
+}
+PLAYEREOF
+
+        # Install icon if available
+        if [ -f /usr/share/hifiberry-snapcastmpris/icons/snapcast.svg ]; then
+            cp /usr/share/hifiberry-snapcastmpris/icons/snapcast.svg "$HBOS_PLAYERS_D/icons/snapcast.svg"
+        fi
+
+        echo "Registered Snapcast MPRIS in Web UI player registry."
+
+        # Register systemd permissions via configserver drop-in
+        mkdir -p /etc/configserver/conf.d
+        cat > /etc/configserver/conf.d/snapcastmpris.json <<'CONFEOF'
+{
+    "systemd": {
+        "snapcastmpris": "all"
+    }
+}
+CONFEOF
+
+        echo "Configserver drop-in installed for snapcastmpris."
+
+        # Register with ACR (generic player)
+        if [ -d /etc/audiocontrol ]; then
+            ACR_PLAYERS_D="/etc/audiocontrol/players.d"
+            mkdir -p "$ACR_PLAYERS_D"
+            cat > "$ACR_PLAYERS_D/snapcastmpris.json" <<'ACREOF'
+{
+    "generic": {
+        "name": "snapcast",
+        "enable": true,
+        "initial_state": "stopped",
+        "shuffle": false,
+        "loop_mode": "none",
+        "capabilities": [
+            "play",
+            "pause",
+            "stop",
+            "metadata",
+            "position",
+            "length",
+            "volume",
+            "mute",
+            "receives_updates"
+        ]
+    }
+}
+ACREOF
+            echo "Registered snapcastmpris with ACR."
+        fi
+
+        # Default config file
+        if [ ! -f /etc/snapcastmpris.conf ]; then
+            cat > /etc/snapcastmpris.conf <<'CONF'
+server=
+autostart=true
+sync_alsa_volume=false
+CONF
+            chmod 644 /etc/snapcastmpris.conf
+        fi
+        ;;
+    abort-upgrade|abort-remove|abort-deconfigure)
+        ;;
+    *)
+        echo "postinst called with unknown argument \`$1\'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+exit 0

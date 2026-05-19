@@ -35,7 +35,7 @@ A comprehensive meta-package that includes all available HiFiBerry OS components
   - `hifiberry-shairport-sync` - AirPlay support
   - `hifiberry-squeezelite` - Squeezebox/Logitech Media Server support
   - `hifiberry-mpd` - Music Player Daemon
-  - `hifiberry-snapcast` - Multi-room audio streaming
+  - `hifiberry-snapcastmpris` - Snapcast MPRIS client for multi-room audio streaming
 - Development and testing tools
 - Python libraries and utilities
 - DSP toolkit for advanced audio processing
